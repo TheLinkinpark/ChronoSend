@@ -1,4 +1,4 @@
-// dto/channel/UpdateChannelRequest.java
+// UpdateChannelRequest.java (reemplazar)
 package com.chronosend.backend.dto;
 
 import jakarta.validation.constraints.NotBlank;
@@ -9,6 +9,7 @@ public record UpdateChannelRequest(
         @Size(max = 100, message = "El nombre no puede superar 100 caracteres")
         String name,
 
-        // Opcional: solo se revalida y actualiza si viene informado
-        String apiToken
+        String apiToken,
+
+        String accountIdentifier
 ) {}

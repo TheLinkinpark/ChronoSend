@@ -7,22 +7,28 @@ import com.chronosend.backend.enums.Platform;
 import com.chronosend.backend.exception.MessagingGatewayException;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class TelegramGateway implements MessagingGateway {
 
     private final RestClient telegramRestClient;
+
+    public TelegramGateway(@Qualifier("telegramRestClient") RestClient telegramRestClient) {
+        this.telegramRestClient = telegramRestClient;
+    }
 
     @Override
     public Platform getPlatform() {
@@ -92,6 +98,42 @@ public class TelegramGateway implements MessagingGateway {
         }
     }
 
+    public List<TelegramChatPreview> fetchRecentChats(String plainApiToken) {
+        try {
+            TelegramUpdatesResponse response = telegramRestClient.get()
+                    .uri("/bot{token}/getUpdates", plainApiToken)
+                    .retrieve()
+                    .body(TelegramUpdatesResponse.class);
+
+            if (response == null || !response.ok() || response.result() == null) {
+                return List.of();
+            }
+
+            Map<String, TelegramChatPreview> chatsById = new LinkedHashMap<>();
+            for (TelegramUpdate update : response.result()) {
+                if (update.message() == null || update.message().chat() == null) {
+                    continue;
+                }
+                TelegramChat chat = update.message().chat();
+                String chatId = String.valueOf(chat.id());
+                chatsById.put(chatId, new TelegramChatPreview(
+                        chatId,
+                        chat.username(),
+                        chat.firstName(),
+                        update.message().text()
+                ));
+            }
+            return new ArrayList<>(chatsById.values());
+        } catch (RestClientResponseException ex) {
+            log.warn("Error leyendo updates de Telegram (HTTP {}): {}", ex.getStatusCode(), ex.getResponseBodyAsString());
+            throw new MessagingGatewayException(
+                    "Telegram HTTP " + ex.getStatusCode().value() + ": " + ex.getResponseBodyAsString(), ex);
+        } catch (RestClientException ex) {
+            log.error("Error de red leyendo updates de Telegram", ex);
+            throw new MessagingGatewayException("Error de conexión con Telegram Bot API", ex);
+        }
+    }
+
     @JsonIgnoreProperties(ignoreUnknown = true)
     private record TelegramMeResponse(boolean ok, TelegramBotUser result) {}
 
@@ -107,4 +149,20 @@ public class TelegramGateway implements MessagingGateway {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     private record TelegramSentMessage(@JsonProperty("message_id") Long messageId) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private record TelegramUpdatesResponse(boolean ok, List<TelegramUpdate> result) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private record TelegramUpdate(TelegramMessage message) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private record TelegramMessage(TelegramChat chat, String text) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private record TelegramChat(
+            Long id,
+            @JsonProperty("first_name") String firstName,
+            String username
+    ) {}
 }

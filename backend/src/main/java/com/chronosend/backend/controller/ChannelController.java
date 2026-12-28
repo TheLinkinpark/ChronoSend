@@ -2,7 +2,10 @@ package com.chronosend.backend.controller;
 
 import com.chronosend.backend.dto.ChannelResponse;
 import com.chronosend.backend.dto.CreateChannelRequest;
+import com.chronosend.backend.dto.TestSendRequest;
+import com.chronosend.backend.dto.TestSendResponse;
 import com.chronosend.backend.dto.UpdateChannelRequest;
+import com.chronosend.backend.gateway.TelegramChatPreview;
 import com.chronosend.backend.security.CustomUserDetails;
 import com.chronosend.backend.service.ChannelService;
 import jakarta.validation.Valid;
@@ -60,6 +63,23 @@ public class ChannelController {
             @PathVariable Long id
     ) {
         return ResponseEntity.ok(channelService.verifyChannel(currentUser.getId(), id));
+    }
+
+    @PostMapping("/{id}/test-send")
+    public ResponseEntity<TestSendResponse> testSend(
+            @AuthenticationPrincipal CustomUserDetails currentUser,
+            @PathVariable Long id,
+            @Valid @RequestBody TestSendRequest request
+    ) {
+        return ResponseEntity.ok(channelService.sendTestMessage(currentUser.getId(), id, request));
+    }
+
+    @GetMapping("/{id}/telegram-chats")
+    public ResponseEntity<List<TelegramChatPreview>> getTelegramChats(
+            @AuthenticationPrincipal CustomUserDetails currentUser,
+            @PathVariable Long id
+    ) {
+        return ResponseEntity.ok(channelService.getTelegramChats(currentUser.getId(), id));
     }
 
     @DeleteMapping("/{id}")

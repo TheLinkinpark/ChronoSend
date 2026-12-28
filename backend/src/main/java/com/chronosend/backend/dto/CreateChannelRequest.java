@@ -1,4 +1,3 @@
-// dto/channel/CreateChannelRequest.java
 package com.chronosend.backend.dto;
 
 import com.chronosend.backend.enums.Platform;
@@ -15,5 +14,9 @@ public record CreateChannelRequest(
         String name,
 
         @NotBlank(message = "El token de API es obligatorio")
-        String apiToken
+        String apiToken,
+
+        // Obligatorio para WHATSAPP (número de Twilio)
+        // Opcional para TELEGRAM (se autodescubre vía getMe)
+        String accountIdentifier
 ) {}
