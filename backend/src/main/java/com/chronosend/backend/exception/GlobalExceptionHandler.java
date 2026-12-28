@@ -73,6 +73,16 @@ public class GlobalExceptionHandler {
         return buildError(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<ApiError> handleBadRequest(BadRequestException ex) {
+        return buildError(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(MessagingGatewayException.class)
+    public ResponseEntity<ApiError> handleGatewayError(MessagingGatewayException ex) {
+        return buildError(HttpStatus.BAD_GATEWAY, ex.getMessage());
+    }
+
     private ResponseEntity<ApiError> buildError(HttpStatus status, String message) {
         ApiError body = new ApiError(
                 LocalDateTime.now(),
